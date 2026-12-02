@@ -9,13 +9,14 @@
 :root{color-scheme:light;--bg:#f5f6f7;--card:#fff;--ink:#17202a;--muted:#697586;--line:#e5e9ee;--accent:#176b50;--accent-soft:#e8f4ef}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{position:sticky;top:0;z-index:2;background:rgba(245,246,247,.97);backdrop-filter:blur(10px);padding:calc(15px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:10;background:rgba(245,246,247,.97);backdrop-filter:blur(10px);padding:calc(15px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
+.category-nav{display:none;align-items:center;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+#back{border:0;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:750;padding:10px 12px;white-space:nowrap;cursor:pointer}
+#categoryTitle{font-size:16px;line-height:1.25;margin:0;font-weight:700;min-width:0;overflow-wrap:anywhere}
 .header-inner,main{max-width:900px;margin:0 auto}
 h1{font-size:23px;margin:0 0 5px;font-weight:750;letter-spacing:-.3px}
 .sub{font-size:13px;color:var(--muted);margin:0}
 main{padding:16px 14px calc(30px + env(safe-area-inset-bottom))}
-#back{display:none;border:0;background:transparent;color:var(--accent);font-size:15px;font-weight:700;padding:4px 0 16px;cursor:pointer}
-#categoryTitle{font-size:19px;line-height:1.25;margin:0 0 13px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .category{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px 14px;text-align:left;min-height:91px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 2px #17202a08}
 .category:active,.copy:active{transform:scale(.985)}
@@ -38,14 +39,16 @@ main{padding:16px 14px calc(30px + env(safe-area-inset-bottom))}
 <header><div class="header-inner">
 <h1>Materielliste</h1>
 <p class="sub">Velg kategori for å finne og kopiere EL-nummer</p>
+<div class="category-nav" id="categoryNav">
+<button id="back" type="button">← Kategorier</button>
+<h2 id="categoryTitle"></h2>
+</div>
 </div></header>
 <main>
-<button id="back" type="button">← Alle kategorier</button>
 <section id="home" aria-label="Kategorier">
 <div class="grid" id="categories"></div>
 </section>
 <section id="products" hidden aria-live="polite">
-<h2 id="categoryTitle"></h2>
 <div class="items" id="items"></div>
 </section>
 </main>
@@ -55,6 +58,7 @@ const categories = [{"name": "Kabling", "items": [{"code": "10 347 02", "name": 
 const home=document.getElementById('home');
 const products=document.getElementById('products');
 const back=document.getElementById('back');
+const categoryNav=document.getElementById('categoryNav');
 const categoryGrid=document.getElementById('categories');
 const itemList=document.getElementById('items');
 const title=document.getElementById('categoryTitle');
@@ -107,13 +111,13 @@ function showCategory(index){
   });
   home.hidden=true;
   products.hidden=false;
-  back.style.display='block';
+  categoryNav.style.display='flex';
   window.scrollTo({top:0,behavior:'instant'});
 }
 back.addEventListener('click',()=>{
   products.hidden=true;
   home.hidden=false;
-  back.style.display='none';
+  categoryNav.style.display='none';
   window.scrollTo({top:0,behavior:'instant'});
 });
 async function copyCode(value,button){
