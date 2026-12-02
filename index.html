@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f7">
+<title>Materielliste</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6f7;--card:#fff;--ink:#17202a;--muted:#697586;--line:#e5e9ee;--accent:#176b50;--accent-soft:#e8f4ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;background:rgba(245,246,247,.97);backdrop-filter:blur(10px);padding:calc(15px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
+.header-inner,main{max-width:900px;margin:0 auto}
+h1{font-size:23px;margin:0 0 5px;font-weight:750;letter-spacing:-.3px}
+.sub{font-size:13px;color:var(--muted);margin:0}
+main{padding:16px 14px calc(110px + env(safe-area-inset-bottom))}
+.category-nav{display:none;position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1000;align-items:center;justify-content:flex-end;gap:12px;padding:0 16px;pointer-events:none}
+#back{position:static;transform:none;pointer-events:auto;border:0;border-radius:999px;background:var(--accent);color:white;font-size:15px;font-weight:750;padding:14px 22px;white-space:nowrap;cursor:pointer;box-shadow:0 5px 22px #0003}
+#categoryTitle{font-size:19px;line-height:1.25;margin:0 0 13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.category{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px 14px;text-align:left;min-height:91px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 1px 2px #17202a08}
+.category:active,.copy:active{transform:scale(.985)}
+.cat-name{font-size:14px;font-weight:700;line-height:1.3}
+.count{font-size:12px;color:var(--muted)}
+.items{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.item-info{min-width:0}
+.item-name{font-size:14px;font-weight:600;line-height:1.3;margin-bottom:5px;overflow-wrap:anywhere}
+.code{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.copy{flex:0 0 auto;border:0;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:750;padding:10px 12px;min-width:76px;cursor:pointer}
+.copy.done{background:var(--accent);color:white}
+.toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translate(-50%,14px);background:#17202a;color:white;padding:10px 15px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.18s;z-index:1001;white-space:nowrap;box-shadow:0 4px 18px #0002}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.category{min-height:100px}main{padding-left:20px;padding-right:20px}}
+@media(min-width:850px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="header-inner">
+<h1>Materielliste</h1><p class="sub">Velg kategori for å finne og kopiere EL-nummer</p>
+</div></header>
+<div class="category-nav" id="categoryNav"><button id="back" type="button">← Kategorier</button></div>
+<main>
+<section id="home" aria-label="Kategorier"><div class="grid" id="categories"></div></section>
+<section id="products" hidden aria-live="polite"><h2 id="categoryTitle"></h2><div class="items" id="items"></div></section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const categories=[{"name": "Kabling", "items": [{"code": "10 347 02", "name": "PR 2 x 1,5"}, {"code": "10 604 43", "name": "PR 2 x 1,5 Sort"}, {"code": "10 347 03", "name": "PR 2 x 2,5"}, {"code": "10 604 42", "name": "PR 2 x 2,5 Sort"}, {"code": "10 100 00", "name": "Trio 3G1,5"}, {"code": "10 607 01", "name": "PN 1,5 Sort"}, {"code": "10 607 03", "name": "PN 1,5 g/g"}, {"code": "10 100 10", "name": "Trio 3G2,5"}, {"code": "10 607 07", "name": "PN 2,5 Sort"}, {"code": "10 607 10", "name": "PN 2,5 g/g"}, {"code": "10 100 08", "name": "Trio 3G6"}, {"code": "10 604 35", "name": "PN 6 Sort"}, {"code": "10 604 38", "name": "PN 6 g/g"}, {"code": "10 102 33", "name": "PLS 90 2x1,5"}, {"code": "10 934 54", "name": "TFXP 3G6 Hvit"}, {"code": "10 934 70", "name": "TFXP 5G6 Hvit"}, {"code": "10 104 97", "name": "TFXP 3G6 Sort"}, {"code": "10 104 99", "name": "TFXP 5G6 Sort"}, {"code": "10 606 15", "name": "PMH 3G0,75"}, {"code": "10 102 47", "name": "PMH 3G4"}, {"code": "10 666 20", "name": "PN 10 Sort"}, {"code": "10 103 12", "name": "RK 10 Sort"}, {"code": "10 104 00", "name": "RKK 10 Sort"}, {"code": "10 103 15", "name": "RK 10 g/g"}]}, {"name": "Wago, Klammer & Festemateriell", "items": [{"code": "12 212 02", "name": "Wago 2x m/åpnere"}, {"code": "12 212 03", "name": "Wago 3x m/åpnere"}, {"code": "12 212 05", "name": "Wago 5x m/åpnere"}, {"code": "12 221 911", "name": "Wago skjøt m/åpnere"}, {"code": "12 612 27", "name": "Wago 6mm 3hull"}, {"code": "12 212 65", "name": "Wago 6mm 5hull"}, {"code": "13 231 01", "name": "Castor Tre"}, {"code": "13 231 08", "name": "Castor Gips"}, {"code": "13 231 61", "name": "Castor AKS-16"}, {"code": "13 231 63", "name": "Castor AKS-20"}, {"code": "13 141 23", "name": "APK 23 nH  m/16 mm stift"}, {"code": "13 141 25", "name": "APK 23 isH m/25 mm stift"}, {"code": "13 126 10", "name": "TC 3 x 5"}, {"code": "13 126 20", "name": "TC 4 x 6"}, {"code": "13 201 05", "name": "TC 3 - 5"}, {"code": "13 201 06", "name": "TC 4 - 6"}, {"code": "13 201 07", "name": "TC 5 - 7"}, {"code": "13 126 33", "name": "TC 6 x 9"}, {"code": "13 598 99", "name": "TC 6 x 9 Sort"}, {"code": "13 201 10", "name": "TC 7 - 10"}, {"code": "13 201 12", "name": "TC 8 - 12"}, {"code": "13 201 14", "name": "TC 10 - 14"}, {"code": "13 201 94", "name": "TC 10 - 14 Sort"}, {"code": "13 201 21", "name": "TC 14 - 20 Grå"}, {"code": "13 201 20", "name": "TC 14 - 20 Hvit"}, {"code": "13 00 850", "name": "TC 14 - 20 Sort"}, {"code": "13 201 22", "name": "TC 18 - 22"}, {"code": "13 201 26", "name": "TC 22 - 26"}]}, {"name": "Stikkontakter", "items": [{"code": "15 423 92", "name": "SG PV Kappe Dob. Stikk"}, {"code": "15 013 60", "name": "SG IF Enkel"}, {"code": "15 013 62", "name": "SG IF Dobbel"}, {"code": "15 013 64", "name": "SG IF 1,5"}, {"code": "15 013 70", "name": "SG PV Enkel"}, {"code": "15 013 72", "name": "SG PV Dobbel"}, {"code": "15 013 74", "name": "SG PV 4-veis"}, {"code": "15 013 76", "name": "SG PV 10-veis"}, {"code": "15 013 68", "name": "SG IF Dobbel u/j"}, {"code": "15 119 00", "name": "SG PV Dobbel u/j"}, {"code": "15 638 90", "name": "SG PV 4veis u/j"}, {"code": "15 306 15", "name": "Elko IP44 Enkel (kapplokk)"}, {"code": "15 306 61", "name": "Elko IP44 Dobbel (kapplokk)"}, {"code": "15 306 99", "name": "Elko IP44 Dobbel - Sort"}, {"code": "12 525 59", "name": "Skjøtenippel for tett stikk/bryter"}, {"code": "14 715 65", "name": "L793 Påv kappe for dob inf stikk"}, {"code": "15 105 31", "name": "Elko IF Enkel"}, {"code": "15 105 42", "name": "Elko IF f\\ramme"}, {"code": "15 107 27", "name": "Elko IF Dobbel"}, {"code": "15 107 02", "name": "Elko IF 1,5"}, {"code": "15 115 15", "name": "Elko PV Enkel"}, {"code": "15 117 33", "name": "Elko PV Dobbel"}, {"code": "15 118 51", "name": "Elko PV 4-Veis"}, {"code": "15 118 54", "name": "Elko PV 6-Veis"}, {"code": "15 101 21", "name": "Elko IF Enkel u/j"}, {"code": "15 103 27", "name": "Elko IF Dobbel u/j"}, {"code": "15 113 38", "name": "Elko PV Dobbel u/j"}, {"code": "15 118 53", "name": "Elko PV 4-veis u/j"}, {"code": "15 306 25", "name": "Elko Admiral Enkel"}, {"code": "15 306 35", "name": "Elko Admiral Dobbel"}, {"code": "15 306 36", "name": "Elko Admiral Dobbel sort"}]}, {"name": "Plejd", "items": [{"code": "14 002 75", "name": "Bryteraktuator"}, {"code": "14 004 92", "name": "Dobbelaktuator"}, {"code": "14 002 82", "name": "Dimmepille"}, {"code": "14 002 77", "name": "Dobbeldimpille"}, {"code": "14 002 83", "name": "Trådløs Trykk"}, {"code": "14 005 00", "name": "Trådløs Vri"}, {"code": "14 002 73", "name": "Batteribackup"}, {"code": "14 002 74", "name": "Monteringsklips"}, {"code": "14 004 91", "name": "Monteringsboks"}, {"code": "14 002 76", "name": "Dimmer"}, {"code": "54 012 43", "name": "Termostat"}]}, {"name": "Termostater, dimmere, brytere + tilbehør", "items": [{"code": "54 910 10", "name": "Micromatic MTC4"}, {"code": "54 012 43", "name": "Plejd Termostat"}, {"code": "14 003 75", "name": "SG Leddim 400"}, {"code": "14 002 76", "name": "Plejd Dimmer"}, {"code": "14 102 21", "name": "BR IF 1P"}, {"code": "14 102 22", "name": "BR IF 2P"}, {"code": "14 102 23", "name": "BR IF 2+1"}, {"code": "14 102 25", "name": "BR IF 5"}, {"code": "14 102 45", "name": "BR IF m/lys"}, {"code": "14 118 83", "name": "BR PV 1P"}, {"code": "14 118 84", "name": "BR PV 2P"}, {"code": "14 118 85", "name": "BR PV 2+1"}, {"code": "14 118 87", "name": "BR PV 5"}, {"code": "14 109 14", "name": "Impulsfjær"}, {"code": "14 107 70", "name": "Festeramme L339 for bryter"}, {"code": "69 415 51", "name": "Sentralplate tett\\blindlokk"}, {"code": "14 117 01", "name": "Kombiramme 1 Hull"}, {"code": "14 117 02", "name": "Kombiramme 2 Hull"}, {"code": "14 117 03", "name": "Kombiramme 3 Hull"}, {"code": "14 117 04", "name": "Kombiramme 4 Hull"}, {"code": "14 117 05", "name": "Kombiramme 5 Hull"}, {"code": "14 272 02", "name": "BR Tett Påvegg 2 Pol"}, {"code": "12 385 89", "name": "Str avl Elko tett matr"}, {"code": "14 715 84", "name": "Påvegg-kappe 1hull m/ strl."}, {"code": "14 715 16", "name": "Påvegg-kappe 1hull 18mm"}, {"code": "14 715 19", "name": "Påvegg-kappe 2hull 18mm"}, {"code": "14 715 67", "name": "Påvegg-kappe 3hull 18mm"}, {"code": "14 715 75", "name": "Påvegg-kappe 1hull 25mm"}, {"code": "14 715 77", "name": "Påvegg-kappe 1hull 33mm"}, {"code": "14 715 79", "name": "Påvegg-kappe 2hull 33mm"}, {"code": "14 715 69", "name": "Påvegg-kappe 3hull 33mm"}]}, {"name": "Koblingsbokser, vegg-tak lokk", "items": [{"code": "12 385 81", "name": "Koplingsboks  E73"}, {"code": "12 385 73", "name": "Koplingsboks  E76"}, {"code": "12 410 20", "name": "AP 75"}, {"code": "12 410 10", "name": "AP 9"}, {"code": "12 410 09", "name": "AP 9 Sort"}, {"code": "12 410 15", "name": "AP 10"}, {"code": "12 410 01", "name": "AP 10 Sort"}, {"code": "14 004 91", "name": "Plejd Monteringsboks"}, {"code": "12 337 00", "name": "Vegglokk"}, {"code": "12 336 96", "name": "Vegglokk Sort"}, {"code": "12 337 82", "name": "Vegglokk Firkantet"}, {"code": "12 337 01", "name": "Vegglokk m/ Utsp."}, {"code": "12 337 31", "name": "Vegglokk m/ Strekkavl."}, {"code": "12 337 86", "name": "Vegglokk Dobbelboks"}, {"code": "12 357 00", "name": "Vegglokk Små"}, {"code": "12 317 00", "name": "Taklokk"}, {"code": "12 317 30", "name": "Taklokk Metall"}, {"code": "12 317 35", "name": "Taklokk Metall Hvit"}, {"code": "12 317 01", "name": "Taklokk m/ krok"}]}, {"name": "Røropplegg", "items": [{"code": "12 200 30", "name": "Multiboks"}, {"code": "12 200 31", "name": "Multiboks 1,5"}, {"code": "12 025 88", "name": "SG Veggboks"}, {"code": "12 025 67", "name": "SG Veggboks 1,5"}, {"code": "12 214 18", "name": "Takboks 32mm"}, {"code": "12 114 24", "name": "K-rør 16mm"}, {"code": "12 114 25", "name": "K-rør 20mm"}, {"code": "12 114 26", "name": "K-rør 25mm"}, {"code": "12 114 27", "name": "K-rør 32mm"}, {"code": "12 113 54", "name": "Plastrør 16mm"}, {"code": "12 141 09", "name": "Plastrør 20mm"}, {"code": "12 133 04", "name": "Skjøtemuffe 16mm"}, {"code": "12 136 11", "name": "Overgangsmuffe 16/20"}, {"code": "12 133 05", "name": "Skjøtemuffe 20mm"}, {"code": "12 133 06", "name": "Skjøtemuffe 25mm"}, {"code": "12 133 07", "name": "Skjøtemuffe 32mm"}, {"code": "12 135 14", "name": "Skapmuffe 16mm"}, {"code": "12 135 15", "name": "Skapmuffe 20mm"}, {"code": "12 135 16", "name": "Skapmuffe 25mm"}, {"code": "12 135 17", "name": "Skapmuffe 32mm"}]}, {"name": "Sikringsskap", "items": [{"code": "16 045 44", "name": "JFA 10A 2p C"}, {"code": "16 045 45", "name": "JFA 13A 2p C"}, {"code": "16 045 53", "name": "JFA 15A 2p Ck"}, {"code": "16 045 46", "name": "JFA 16A 2p C"}, {"code": "16 045 47", "name": "JFA 20A 2p C"}, {"code": "16 045 48", "name": "JFA 25A 2p C"}, {"code": "16 045 49", "name": "JFA 32A 2p C"}, {"code": "16 011 95", "name": "OSV 2p 385V IT"}, {"code": "16 011 96", "name": "OSV 3p 385V IT"}, {"code": "16 011 81", "name": "OSV 2p 275V TN"}, {"code": "16 011 83", "name": "OSV 3p 275V TN"}, {"code": "16 156 92", "name": "Berøringsbeskyttelse (Gul)"}, {"code": "16 281 70", "name": "Avdekning"}, {"code": "16 003 67", "name": "Samleskinne 2P Lastbr. + Ovsp."}, {"code": "16 008 17", "name": "Samleskinne 2 Kurser - 2P"}, {"code": "16 008 18", "name": "Samleskinne 2 Kurser - 3P"}, {"code": "16 008 19", "name": "Samleskinne 2 Kurser - 4P"}, {"code": "16 029 75", "name": "Samleskinne 8 Kurser - 2P"}, {"code": "16 029 81", "name": "Samleskinne 8 Kurser - 3P"}, {"code": "16 029 77", "name": "Samleskinne 10 Kurser - 2P"}, {"code": "16 029 83", "name": "Samleskinne 10 Kurser - 3P"}, {"code": "16 029 87", "name": "Samleskinne 10 Kurser - 4P L-N"}, {"code": "17 264 58", "name": "Lask blå"}, {"code": "17 264 57", "name": "Lask sort"}, {"code": "17 263 37", "name": "Lask klasse 2"}, {"code": "10 103 12", "name": "RK 10 Sort"}, {"code": "10 104 00", "name": "RKK 10 Sort"}, {"code": "20 173 73", "name": "Endehylse iso. 10 Kort"}, {"code": "20 173 74", "name": "Endehylse iso. 10 Lang"}, {"code": "20 173 75", "name": "Endehylse iso. 16 Kort"}, {"code": "20 173 76", "name": "Endehylse iso. 16 Lang"}, {"code": "17 255 46", "name": "Jordskinne KLB 16"}, {"code": "17 255 48", "name": "Jordskinne KLB 24"}, {"code": "17 255 49", "name": "Plastholder for KLB"}, {"code": "17 254 25", "name": "ASD 70    (4 Modul)"}, {"code": "17 254 30", "name": "ASD 180  (10 Moduls)"}, {"code": "17 254 40", "name": "ASD 290  (16 moduls)"}, {"code": "17 254 50", "name": "ASD 470  (26 moduler)"}, {"code": "16 549 51", "name": "Brakett"}, {"code": "16 549 52", "name": "Vinkellist"}, {"code": "16 549 53", "name": "Flatlist"}]}, {"name": "Nipler", "items": [{"code": "25 007 33", "name": "TET 5-7"}, {"code": "25 008 19", "name": "TET 7-10"}, {"code": "25 008 20", "name": "TET 10-14"}, {"code": "25 008 21", "name": "TET 14-20"}, {"code": "25 008 22", "name": "TET 20-26"}, {"code": "25 008 23", "name": "TET 26-35"}, {"code": "12 517 30", "name": "Nippel M 12"}, {"code": "12 517 31", "name": "Nippel M 16"}, {"code": "12 517 32", "name": "Nippel M 20"}, {"code": "12 517 33", "name": "Nippel M 25"}, {"code": "12 517 34", "name": "Nippel M 32"}, {"code": "12 517 35", "name": "Nippel M 40"}, {"code": "12 517 36", "name": "Nippel M 50"}, {"code": "12 517 37", "name": "Nippel M 63"}]}];
+const home=document.getElementById('home'),products=document.getElementById('products');
+const back=document.getElementById('back'),nav=document.getElementById('categoryNav');
+const categoryGrid=document.getElementById('categories'),itemList=document.getElementById('items');
+const title=document.getElementById('categoryTitle'),toast=document.getElementById('toast');
+let toastTimer;
+function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1500)}
+categories.forEach((category,index)=>{
+ const button=document.createElement('button');button.type='button';button.className='category';
+ const name=document.createElement('span');name.className='cat-name';name.textContent=category.name;
+ const count=document.createElement('span');count.className='count';count.textContent=category.items.length+' varer';
+ button.append(name,count);button.addEventListener('click',()=>showCategory(index));categoryGrid.appendChild(button);
+});
+function showCategory(index){
+ const category=categories[index];title.textContent=category.name;itemList.replaceChildren();
+ category.items.forEach(item=>{
+  const row=document.createElement('article');row.className='item';
+  const info=document.createElement('div');info.className='item-info';
+  const name=document.createElement('div');name.className='item-name';name.textContent=item.name;
+  const code=document.createElement('div');code.className='code';code.textContent=item.code;
+  info.append(name,code);
+  const copy=document.createElement('button');copy.type='button';copy.className='copy';copy.textContent='Kopier';
+  copy.addEventListener('click',()=>copyCode(item.code,copy));row.append(info,copy);itemList.appendChild(row);
+ });
+ home.hidden=true;products.hidden=false;nav.style.display='flex';window.scrollTo(0,0);
+}
+back.addEventListener('click',()=>{products.hidden=true;home.hidden=false;nav.style.display='none';window.scrollTo(0,0)});
+async function copyCode(value,button){
+ const clean=String(value).replace(/\s+/g,'');
+ try{
+  if(navigator.clipboard&&window.isSecureContext) await navigator.clipboard.writeText(clean);
+  else{
+   const field=document.createElement('textarea');field.value=clean;field.setAttribute('readonly','');
+   field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();
+   const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Copy failed');
+  }
+  button.textContent='Kopiert';button.classList.add('done');showToast('Kopiert: '+clean);
+  setTimeout(()=>{button.textContent='Kopier';button.classList.remove('done')},1300);
+ }catch(e){showToast('Kopiering mislyktes – prøv igjen')}
+}
+</script></body></html>
